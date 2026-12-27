@@ -48,3 +48,11 @@ CREATE TABLE IF NOT EXISTS predictions (
 
 -- Added later, so existing databases get the column too.
 ALTER TABLE predictions ADD COLUMN IF NOT EXISTS actual_runs INTEGER;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id         SERIAL PRIMARY KEY,
+  match_id   TEXT    NOT NULL REFERENCES matches (id),
+  user_id    INTEGER NOT NULL REFERENCES users (id),
+  text       TEXT    NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

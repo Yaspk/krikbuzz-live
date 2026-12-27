@@ -87,3 +87,14 @@ form + .meta { margin-top: var(--s3); }
 .tabbar a[aria-current='page'] { color: var(--blue); font-weight: 700; }
 .card > h2 { margin-bottom: var(--s3); }
 .profile h2 { margin: 0; }
+
+/* Chat */
+.messages { list-style: none; margin: 0 0 var(--s3); padding: 0; height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); }
+.message { display: flex; gap: var(--s2); align-items: flex-start; }
+.message > div { max-width: 80%; padding: var(--s2) var(--s3); background: var(--page); border-radius: var(--radius-small); overflow-wrap: anywhere; }
+.message.mine { flex-direction: row-reverse; }
+.message.mine > div { background: var(--blue-soft); }
+.avatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; }
+.composer { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); }
+.composer input { min-width: 0; }
+.notice { padding: var(--s2) var(--s3); background: #fee2e2; color: var(--red); border-radius: var(--radius-small); }

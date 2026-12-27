@@ -12,6 +12,8 @@ export function loadConfig() {
     port: Number(process.env.PORT) || 3000,
     databaseUrl: required('DATABASE_URL'),
     jwtSecret,
+    groqApiKey: process.env.GROQ_API_KEY, // optional: chat still works without it
+    groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
     // Set SIMULATOR=off on your laptop so only the live server writes balls.
     simulator: process.env.SIMULATOR !== 'off',
     adminEmail: process.env.ADMIN_EMAIL,

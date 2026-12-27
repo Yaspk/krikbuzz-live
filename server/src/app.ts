@@ -1,6 +1,8 @@
 import express, { type ErrorRequestHandler } from 'express';
 import path from 'node:path';
 import type { Db } from './db/pool.js';
+import { noLlm } from './modules/ai/llm.js';
+import { chatRoutes, type ChatDeps } from './modules/chat/chat.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { matchRoutes } from './modules/matches/match.routes.js';
 import { predictionRoutes } from './modules/predictions/prediction.routes.js';
@@ -12,7 +14,12 @@ const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(status).json({ error: status >= 500 ? 'Something went wrong' : 'Bad request' });
 };
 
-export function createApp(db: Db, jwtSecret: string, runner: Runner) {
+export function createApp(
+  db: Db,
+  jwtSecret: string,
+  runner: Runner,
+  chat: ChatDeps = { llm: noLlm, broadcast: () => {} },
+) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
 
@@ -23,6 +30,8 @@ export function createApp(db: Db, jwtSecret: string, runner: Runner) {
   app.use('/api/auth', authRoutes(db, jwtSecret));
   app.use('/api/matches', matchRoutes(db, jwtSecret, runner));
   app.use('/api/matches', predictionRoutes(db, jwtSecret));
+
+  app.use('/api/matches', chatRoutes(db, jwtSecret, chat));
 
   // Unknown API routes get a JSON 404, not the web page.
   app.use('/api', (_req, res) => {

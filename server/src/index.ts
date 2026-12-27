@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { seedAdmin } from './modules/auth/auth.service.js';
+import { createLlm } from './modules/ai/llm.js';
 import { loadConfig } from './config.js';
 import { leaderboard } from './modules/predictions/prediction.repo.js';
 import { createPool, runSqlFile } from './db/pool.js';
@@ -25,7 +26,10 @@ const runner = createRunner(db, hub.publish, async (matchId) => {
     console.error('leaderboard', (err as Error).message);
   }
 });
-const server = createServer(createApp(db, config.jwtSecret, runner));
+const server = createServer(createApp(db, config.jwtSecret, runner, {
+  llm: createLlm(config.groqApiKey, config.groqModel),
+  broadcast: hub.broadcast,
+}));
 attachWebSocket(server, hub);
 
 server.listen(config.port, () => console.log(`listening on ${config.port}`));

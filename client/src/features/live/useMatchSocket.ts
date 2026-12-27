@@ -1,13 +1,22 @@
 import { useEffect, useState } from 'react';
+import type { ChatMessage } from '../../../../shared/chat';
 import type { Leader } from '../../../../shared/prediction';
 import type { Ball } from '../../../../shared/scorecard';
 import { api } from '../../lib/api';
 
 const MAX_BALLS = 600;
 
+// Joins two lists of chat messages without repeats, in id order.
+function mergeChat(old: ChatMessage[], incoming: ChatMessage[]) {
+  const byId = new Map([...old, ...incoming].map((m) => [m.id, m]));
+  return [...byId.values()].sort((a, b) => a.id - b.id).slice(-100);
+}
+
 export function useMatchSocket(matchId: string) {
   const [balls, setBalls] = useState<Ball[]>([]);
   const [connected, setConnected] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [chatError, setChatError] = useState(false);
   const [leaders, setLeaders] = useState<Leader[] | null>(null);
 
   useEffect(() => {
@@ -24,6 +33,13 @@ export function useMatchSocket(matchId: string) {
       socket.onopen = () => {
         attempts = 0;
         setConnected(true);
+        // Chat sent while we were offline comes from the history endpoint.
+        api<{ messages: ChatMessage[] }>(`/api/matches/${matchId}/chat`)
+          .then((data) => {
+            setMessages((old) => mergeChat(old ?? [], data.messages));
+            setChatError(false);
+          })
+          .catch(() => setChatError(true));
         // Fetch on every connect, in case an update was missed while offline.
         api<{ leaderboard: Leader[] }>(`/api/matches/${matchId}/leaderboard`)
           .then((data) => setLeaders(data.leaderboard))
@@ -31,6 +47,7 @@ export function useMatchSocket(matchId: string) {
       };
       socket.onmessage = (event) => {
         const message = JSON.parse(event.data);
+        if (message.type === 'chat') setMessages((old) => mergeChat(old ?? [], [message.message]));
         if (message.type === 'leaderboard') setLeaders(message.leaderboard);
         if (message.type !== 'ball' || message.seq <= lastSeq) return;
         lastSeq = message.seq;
@@ -53,5 +70,5 @@ export function useMatchSocket(matchId: string) {
     };
   }, [matchId]);
 
-  return { balls, connected, leaders };
+  return { balls, connected, leaders, messages, chatError };
 }

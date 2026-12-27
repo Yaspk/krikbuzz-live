@@ -51,3 +51,19 @@ export async function insertBall(db: Db, matchId: string, loopNo: number, b: Bal
   );
 }
 
+// The simulator never stops. Keep about 14 hours of balls for long reconnects,
+// so the table and the largest replay stay bounded.
+export const KEPT_BALLS = 20_000;
+
+export async function deleteOldBalls(db: Db, matchId: string, latestSeq: number) {
+  await db.query('DELETE FROM balls WHERE match_id = $1 AND seq <= $2', [matchId, latestSeq - KEPT_BALLS]);
+}
+
+// The seq just before this match run began: a new viewer replays from here.
+export async function loopStartSeq(db: Db, matchId: string, loopNo: number): Promise<number> {
+  const { rows } = await db.query(
+    'SELECT seq FROM balls WHERE match_id = $1 AND loop_no = $2 ORDER BY seq LIMIT 1',
+    [matchId, loopNo],
+  );
+  return rows[0] ? rows[0].seq - 1 : 0;
+}

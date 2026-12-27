@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAdmin, requireAuth } from '../auth/auth.service.js';
-import { ballsInLoop, ballsSince, latestPosition } from '../live/ball.repo.js';
+import { ballsInLoop, ballsSince, latestPosition, loopStartSeq } from '../live/ball.repo.js';
 import type { Db } from '../../db/pool.js';
 import { summarise, type Ball } from '../../../../shared/scorecard.js';
 import type { Runner } from '../live/runner.js';
@@ -24,7 +24,8 @@ export function matchRoutes(db: Db, secret: string, runner: Runner) {
     const innings = balls.at(-1)?.innings ?? 1;
     const { runs, wickets, overs, runRate } = summarise(balls.filter((b) => b.innings === innings));
     const target = innings === 2 ? summarise(balls.filter((b) => b.innings === 1)).runs + 1 : null;
-    return { innings, runs, wickets, overs, runRate, target };
+    const replayFrom = await loopStartSeq(db, matchId, loopNo);
+    return { innings, runs, wickets, overs, runRate, target, replayFrom };
   }
 
   router.get('/', async (_req, res) => {

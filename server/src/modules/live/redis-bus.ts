@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createClient } from 'redis';
+import { createRateLimiter } from '../chat/rate-limit.js';
 import type { LiveBus, LiveEvent } from './hub.js';
 
 const CHANNEL = 'krikbuzz:live:v1';
@@ -29,13 +30,15 @@ export type RedisServices = LiveBus & {
 };
 
 export async function createRedisServices(url: string): Promise<RedisServices> {
-  const publisher = createClient({ url });
+  // Fail at once while Redis is down, instead of holding requests until it returns.
+  const publisher = createClient({ url, disableOfflineQueue: true });
   const subscriber = publisher.duplicate();
   publisher.on('error', (err) => console.error('redis publisher', err.message));
   subscriber.on('error', (err) => console.error('redis subscriber', err.message));
   await Promise.all([publisher.connect(), subscriber.connect()]);
 
   const instanceId = randomUUID();
+  const local = new Map<string, ReturnType<typeof createRateLimiter>>();
   const service: RedisServices = {
     async publish(event) {
       await publisher.publish(CHANNEL, JSON.stringify({ ...event, origin: instanceId }));
@@ -51,11 +54,19 @@ export async function createRedisServices(url: string): Promise<RedisServices> {
       });
     },
     async rateLimit(scope, userId, max = 5, windowMs = 10_000) {
-      const result = await publisher.eval(RATE_LIMIT_SCRIPT, {
-        keys: [`krikbuzz:ratelimit:${scope}:${userId}`],
-        arguments: [String(Date.now()), String(windowMs), String(max)],
-      });
-      return Number(result);
+      try {
+        const result = await publisher.eval(RATE_LIMIT_SCRIPT, {
+          keys: [`krikbuzz:ratelimit:${scope}:${userId}`],
+          arguments: [String(Date.now()), String(windowMs), String(max)],
+        });
+        return Number(result);
+      } catch (err) {
+        // Redis is down: each instance keeps limiting on its own.
+        console.error('redis rate limit', (err as Error).message);
+        const limit = local.get(scope) ?? createRateLimiter(max, windowMs);
+        local.set(scope, limit);
+        return limit(userId);
+      }
     },
     async close() {
       await Promise.all([publisher.quit(), subscriber.quit()]);

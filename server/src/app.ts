@@ -12,6 +12,11 @@ import { summaryRoutes } from './modules/summary/summary.routes.js';
 import type { Runner } from './modules/live/runner.js';
 
 const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
+  // A valid token for a user who no longer exists (foreign key violation).
+  if (err.code === '23503') {
+    res.status(401).json({ error: 'Please log in' });
+    return;
+  }
   const status = err.status ?? 500;
   if (status >= 500) console.error(err);
   res.status(status).json({ error: status >= 500 ? 'Something went wrong' : 'Bad request' });

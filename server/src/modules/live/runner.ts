@@ -1,4 +1,4 @@
-import { ballsInLoop, insertBall, latestPosition } from './ball.repo.js';
+import { ballsInLoop, deleteOldBalls, insertBall, latestPosition } from './ball.repo.js';
 import type { Db } from '../../db/pool.js';
 import { settle } from '../predictions/prediction.repo.js';
 import { isInningsOver, summarise, type Ball } from '../../../../shared/scorecard.js';
@@ -44,6 +44,7 @@ export function createRunner(
     if (isInningsOver(current, ball.innings, target)) onInningsEnd(matchId, loopNo, state.balls);
     // The ball is already sent, so a scoring problem never holds up the live feed.
     try {
+      if (newLoop) await deleteOldBalls(db, matchId, ball.seq);
       if (await settle(db, matchId, loopNo, state.balls)) onScored(matchId);
     } catch (err) {
       console.error('scoring', (err as Error).message);
@@ -53,7 +54,11 @@ export function createRunner(
 
   // Runs one ball at a time, even if the timer and an admin ask together.
   function step(): Promise<Ball> {
-    const result = queue.then(bowl);
+    // Another instance may have taken this seq. bowl() then reloads, so try once more.
+    const result = queue.then(() => bowl().catch((err) => {
+      if (err.code === '23505') return bowl();
+      throw err;
+    }));
     queue = result.catch(() => {});
     return result;
   }

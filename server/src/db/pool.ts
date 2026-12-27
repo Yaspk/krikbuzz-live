@@ -12,12 +12,15 @@ export function createPool(connectionString: string) {
     throw new Error(`Download the Supabase CA certificate to ${caFile}`);
   }
 
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString,
     max: 10,
     // Encrypt the connection and check that we are really talking to Supabase.
     ssl: isSupabase ? { ca: readFileSync(caFile, 'utf8') } : undefined,
   });
+  // Without this, the database closing an idle connection would crash the server.
+  pool.on('error', (err) => console.error('database', err.message));
+  return pool;
 }
 
 export async function runSqlFile(db: Db, file: string) {

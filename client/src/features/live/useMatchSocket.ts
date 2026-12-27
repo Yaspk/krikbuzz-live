@@ -30,6 +30,15 @@ export function useMatchSocket(matchId: string) {
     let attempts = 0;
     let stopped = false;
 
+    // A new viewer needs only the current match run, not the whole history.
+    async function start() {
+      try {
+        const data = await api<{ matches: { id: string; score: { replayFrom: number } }[] }>('/api/matches');
+        lastSeq = data.matches.find((m) => m.id === matchId)?.score.replayFrom ?? 0;
+      } catch { /* offline: ask for everything, the socket keeps retrying */ }
+      if (!stopped) connect();
+    }
+
     function connect() {
       const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
       socket = new WebSocket(`${protocol}://${location.host}/ws?matchId=${matchId}&since=${lastSeq}`);
@@ -71,11 +80,11 @@ export function useMatchSocket(matchId: string) {
       };
     }
 
-    connect();
+    void start();
     return () => {
       stopped = true;
       clearTimeout(timer);
-      socket.close();
+      socket?.close();
     };
   }, [matchId, loadSummary, receiveSummary]);
 

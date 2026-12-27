@@ -7,10 +7,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev:server": "tsx watch --env-file=.env server/src/index.ts",
+    "dev:server": "tsx watch --env-file=.env server/src/server.ts",
     "dev:client": "vite",
     "build": "tsc -p tsconfig.json && tsc -p client && vite build",
-    "start": "node dist/server/index.js",
+    "start": "node dist/server/server.js",
     "test": "vitest run"
   },
   "dependencies": {

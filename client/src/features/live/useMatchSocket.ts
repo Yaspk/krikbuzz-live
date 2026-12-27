@@ -3,6 +3,7 @@ import type { ChatMessage } from '../../../../shared/chat';
 import type { Leader } from '../../../../shared/prediction';
 import type { Ball } from '../../../../shared/scorecard';
 import { api } from '../../lib/api';
+import { useSummary } from '../summary/useSummary';
 
 const MAX_BALLS = 600;
 
@@ -20,6 +21,7 @@ export function useMatchSocket(matchId: string) {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [chatError, setChatError] = useState(false);
   const [leaders, setLeaders] = useState<Leader[] | null>(null);
+  const { summary, receive: receiveSummary, load: loadSummary } = useSummary(matchId);
 
   useEffect(() => {
     let socket: WebSocket;
@@ -46,6 +48,7 @@ export function useMatchSocket(matchId: string) {
         api<{ leaderboard: Leader[] }>(`/api/matches/${matchId}/leaderboard`)
           .then((data) => setLeaders(data.leaderboard))
           .catch(() => {});
+        loadSummary();
       };
       socket.onmessage = (event) => {
         const message = JSON.parse(event.data);
@@ -54,6 +57,7 @@ export function useMatchSocket(matchId: string) {
         }
         if (message.type === 'chat') setMessages((old) => mergeChat(old ?? [], [message.message]));
         if (message.type === 'leaderboard') setLeaders(message.leaderboard);
+        if (message.type === 'summary') receiveSummary(message.summary);
         if (message.type !== 'ball' || message.seq <= lastSeq) return;
         lastSeq = message.seq;
         setBalls((old) => [...old, message].slice(-MAX_BALLS));
@@ -73,9 +77,9 @@ export function useMatchSocket(matchId: string) {
       clearTimeout(timer);
       socket.close();
     };
-  }, [matchId]);
+  }, [matchId, loadSummary, receiveSummary]);
 
   const withCommentary = balls.map((b) => (notes[b.seq] ? { ...b, commentary: notes[b.seq] } : b));
 
-  return { balls: withCommentary, connected, leaders, messages, chatError };
+  return { balls: withCommentary, connected, leaders, summary, messages, chatError };
 }

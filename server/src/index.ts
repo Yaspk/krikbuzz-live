@@ -8,6 +8,7 @@ import { loadConfig } from './config.js';
 import { leaderboard } from './modules/predictions/prediction.repo.js';
 import { createPool, runSqlFile } from './db/pool.js';
 import { createRunner } from './modules/live/runner.js';
+import { createSummariser } from './modules/summary/summariser.js';
 import { attachWebSocket, createHub } from './modules/live/hub.js';
 
 const config = loadConfig();
@@ -21,12 +22,10 @@ if (config.adminEmail && config.adminPassword) {
 }
 
 const hub = createHub(db);
-// Commentary is written in the background, so it gets more time than a user request.
-const commentator = createCommentator(
-  db,
-  createLlm(config.groqApiKey, config.groqModel, 15_000, 1500),
-  hub.broadcast,
-);
+// Commentary and summaries are written in the background, so they get more time than a user request.
+const backgroundLlm = createLlm(config.groqApiKey, config.groqModel, 15_000, 1500);
+const commentator = createCommentator(db, backgroundLlm, hub.broadcast);
+const summariser = createSummariser(db, backgroundLlm, hub.broadcast);
 
 function onBall(matchId: string, ball: Ball) {
   hub.publish(matchId, ball); // the score goes out first
@@ -39,6 +38,8 @@ const runner = createRunner(db, onBall, async (matchId) => {
   } catch (err) {
     console.error('leaderboard', (err as Error).message);
   }
+}, (matchId, loopNo, balls) => {
+  summariser.add(matchId, loopNo, balls).catch((err) => console.error('summary', err.message));
 });
 const server = createServer(createApp(db, config.jwtSecret, runner, {
   llm: createLlm(config.groqApiKey, config.groqModel),

@@ -1,7 +1,7 @@
 import { ballsInLoop, deleteOldLoops, insertBall, latestPosition } from './ball.repo.js';
 import type { Db } from '../../db/pool.js';
 import { settle } from '../predictions/prediction.repo.js';
-import type { Ball } from '../../../../shared/scorecard.js';
+import { isInningsOver, summarise, type Ball } from '../../../../shared/scorecard.js';
 import { nextDelivery } from './engine.js';
 
 const INTERVAL_MS = 2500;
@@ -12,6 +12,7 @@ export function createRunner(
   db: Db,
   onBall: OnBall = () => {},
   onScored: (matchId: string) => void = () => {},
+  onInningsEnd: (matchId: string, loopNo: number, balls: Ball[]) => void = () => {},
 ) {
   const matchId = 'demo';
   // Kept in memory so we do not re-read the whole match every 2.5 seconds.
@@ -37,6 +38,10 @@ export function createRunner(
 
     state = { seq: ball.seq, loopNo, balls: newLoop ? [ball] : [...state.balls, ball] };
     onBall(matchId, ball); // only after the ball is safely stored
+    // True only on the last ball: the next delivery starts a new innings.
+    const current = state.balls.filter((b) => b.innings === ball.innings);
+    const target = summarise(state.balls.filter((b) => b.innings === 1)).runs + 1;
+    if (isInningsOver(current, ball.innings, target)) onInningsEnd(matchId, loopNo, state.balls);
     // The ball is already sent, so a scoring problem never holds up the live feed.
     try {
       if (await settle(db, matchId, loopNo, state.balls)) onScored(matchId);

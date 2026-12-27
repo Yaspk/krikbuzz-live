@@ -49,6 +49,10 @@
 .ball-row { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) 0; }
 .commentary { color: var(--blue); }
 
+/* Innings summary */
+.summary-score { margin-bottom: var(--s3); }
+.highlights { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s2); }
+
 /* Predictions */
 .segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s1); padding: var(--s1); background: #e2e6f0; border-radius: var(--radius); }
 .segments button { background: none; color: var(--grey); }

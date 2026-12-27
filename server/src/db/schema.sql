@@ -62,3 +62,12 @@ CREATE TABLE IF NOT EXISTS commentary_lines (
   outcome TEXT PRIMARY KEY,
   lines   TEXT NOT NULL
 );
+
+-- Highlights of each finished innings, stored as JSON.
+CREATE TABLE IF NOT EXISTS innings_summaries (
+  match_id TEXT    NOT NULL REFERENCES matches (id),
+  loop_no  INTEGER NOT NULL,
+  innings  INTEGER NOT NULL,
+  summary  TEXT    NOT NULL,
+  PRIMARY KEY (match_id, loop_no, innings)
+);

@@ -13,7 +13,7 @@ import { useHashTab } from './lib/useHashTab';
 
 export default function App() {
   // These live here, above the tabs, so switching tabs never drops the connection.
-  const { balls, connected, leaders, messages, chatError } = useMatchSocket('demo');
+  const { balls, connected, leaders, summary, messages, chatError } = useMatchSocket('demo');
   const { teams, error, retry } = useTeams('demo');
   const { user, logIn, logOut } = useSession();
   const tab = useHashTab();
@@ -33,7 +33,7 @@ export default function App() {
     <>
       <Header connected={connected} teams={teams} view={view} compact={tab !== 'live'} />
       <main>
-        {tab === 'live' && (matchState ?? (view && <LiveScreen view={view} />))}
+        {tab === 'live' && (matchState ?? (view && <LiveScreen view={view} summary={summary} />))}
         {tab === 'predictions' &&
           (matchState ??
             (view && <PredictionsScreen view={view} leaders={leaders} userId={user?.id} />))}

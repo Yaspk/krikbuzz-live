@@ -1,13 +1,23 @@
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import path from 'node:path';
+import type { Db } from './db/pool.js';
+import { authRoutes } from './routes/auth.js';
 
-export function createApp() {
+const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
+  const status = err.status ?? 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? 'Something went wrong' : 'Bad request' });
+};
+
+export function createApp(db: Db, jwtSecret: string) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/auth', authRoutes(db, jwtSecret));
 
   // Unknown API routes get a JSON 404, not the web page.
   app.use('/api', (_req, res) => {
@@ -18,5 +28,6 @@ export function createApp() {
   const clientDir = path.resolve(process.cwd(), 'dist/client');
   app.use(express.static(clientDir));
 
+  app.use(handleError);
   return app;
 }

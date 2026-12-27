@@ -7,26 +7,32 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev:server": "tsx watch server/src/index.ts",
+    "dev:server": "tsx watch --env-file=.env server/src/index.ts",
     "dev:client": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "tsc -p tsconfig.json && tsc -p client && vite build",
     "start": "node dist/server/index.js",
     "test": "vitest run"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.4.0",
+    "pg-mem": "^3.0.14",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",

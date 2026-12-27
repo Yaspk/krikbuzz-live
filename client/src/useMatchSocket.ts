@@ -1,18 +1,5 @@
 import { useEffect, useState } from 'react';
-
-export type Ball = {
-  seq: number;
-  innings: number;
-  over: number;
-  ball: number;
-  striker: string;
-  bowler: string;
-  runsBat: number;
-  extras: number;
-  extraType: 'wide' | 'noball' | null;
-  wicket: boolean;
-  commentary: string | null;
-};
+import type { Ball } from '../../server/src/domain/scorecard';
 
 const MAX_BALLS = 600;
 

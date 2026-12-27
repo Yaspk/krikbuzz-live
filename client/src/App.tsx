@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { api, tokenStore, type User } from './api';
 import AuthForm from './components/AuthForm';
+import BallFeed from './components/BallFeed';
+import Scoreboard from './components/Scoreboard';
+import { matchView } from './matchView';
 import { useMatchSocket } from './useMatchSocket';
+import { useTeams } from './useTeams';
 
 export default function App() {
   const { balls, connected } = useMatchSocket('demo');
-  const latest = balls.at(-1);
+  const { teams, error, retry } = useTeams('demo');
+  const view = matchView(balls);
   const [user, setUser] = useState<User | null>(null);
 
   // Restore the session after a page reload.
@@ -29,21 +34,38 @@ export default function App() {
 
   return (
     <main>
-      <h1>Krikbuzz Live</h1>
-      <p role="status">{connected ? 'Live' : 'Reconnecting…'}</p>
-      {latest && (
-        <p>
-          Ball {latest.seq}: over {latest.over}.{latest.ball}, {latest.bowler} to {latest.striker},{' '}
-          {latest.wicket ? 'OUT' : `${latest.runsBat + latest.extras} run(s)`}
+      <header>
+        <h1>Krikbuzz Live</h1>
+        <p role="status" className={connected ? 'badge live' : 'badge'}>
+          {connected ? 'Live' : 'Reconnecting…'}
         </p>
-      )}
-      {user ? (
-        <p>
-          Logged in as {user.name} ({user.role}) <button onClick={logOut}>Log out</button>
-        </p>
+      </header>
+
+      {error ? (
+        <div className="card" role="alert">
+          <p>{error}</p>
+          <button onClick={retry}>Try again</button>
+        </div>
+      ) : !teams || (!view && !connected) ? (
+        <p className="card">Loading the match…</p>
+      ) : !view ? (
+        <p className="card">No balls yet. The match will start shortly.</p>
       ) : (
-        <AuthForm onLogin={logIn} />
+        <>
+          <Scoreboard teams={teams} view={view} />
+          <BallFeed balls={view.recent} />
+        </>
       )}
+
+      <section className="card" aria-label="Your account">
+        {user ? (
+          <p>
+            Logged in as {user.name} ({user.role}) <button onClick={logOut}>Log out</button>
+          </p>
+        ) : (
+          <AuthForm onLogin={logIn} />
+        )}
+      </section>
     </main>
   );
 }

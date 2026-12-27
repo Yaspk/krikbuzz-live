@@ -1,32 +1,25 @@
-import { ballLabel, describeBall, type FeedBall } from './matchView';
+import { useState } from 'react';
+import Card from '../../components/ui/Card';
+import BallRow from './BallRow';
+import type { FeedBall } from './matchView';
+
+const SHORT = 8;
 
 export default function BallFeed({ balls }: { balls: FeedBall[] }) {
+  const [all, setAll] = useState(false);
+
   return (
-    <section className="card" aria-labelledby="feed-heading">
-      <h2 id="feed-heading">Ball by ball</h2>
-      <table className="feed" aria-labelledby="feed-heading">
-        <thead>
-          <tr>
-            <th scope="col" title="Sequence number">#</th>
-            <th scope="col">Over</th>
-            <th scope="col">Delivery</th>
-            <th scope="col" className="score-after">Score</th>
-          </tr>
-        </thead>
-        <tbody>
-          {balls.map((b) => (
-            <tr key={b.seq}>
-              <td className="num">{b.seq}</td>
-              <td className="num">{ballLabel(b)}</td>
-              <td>
-                {describeBall(b)}
-                {b.commentary && <p className="muted">{b.commentary}</p>}
-              </td>
-              <td className="num score-after">{b.scoreAfter}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <Card title="Ball by ball" aside="Newest first">
+      <ul className="list">
+        {(all ? balls : balls.slice(0, SHORT)).map((b) => (
+          <BallRow key={b.seq} ball={b} />
+        ))}
+      </ul>
+      {balls.length > SHORT && (
+        <button className="secondary" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : 'Show more balls'}
+        </button>
+      )}
+    </Card>
   );
 }

@@ -1,0 +1,8 @@
+/* One place for colours, spacing and type sizes. */
+:root {
+  --navy: #0b1b4a; --blue: #1d4ed8; --blue-soft: #eef2ff; --red: #b91c1c; --green: #166534;
+  --text: #111827; --grey: #4b5563; --line: #e5e7eb; --page: #f1f3f9; --card: #fff;
+  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem;
+  --small: 0.75rem; --body: 0.9rem; --title: 1rem; --display: 2.5rem;
+  --radius: 0.875rem; --radius-small: 0.625rem;
+}

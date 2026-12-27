@@ -5,7 +5,9 @@ import { nextDelivery } from './engine.js';
 
 const INTERVAL_MS = 2500;
 
-export function createRunner(db: Db, matchId = 'demo') {
+type OnBall = (matchId: string, ball: Ball) => void;
+
+export function createRunner(db: Db, onBall: OnBall = () => {}, matchId = 'demo') {
   // Kept in memory so we do not re-read the whole match every 2.5 seconds.
   let state: { seq: number; loopNo: number; balls: Ball[] } | null = null;
   let queue: Promise<unknown> = Promise.resolve();
@@ -28,6 +30,7 @@ export function createRunner(db: Db, matchId = 'demo') {
     }
 
     state = { seq: ball.seq, loopNo, balls: newLoop ? [ball] : [...state.balls, ball] };
+    onBall(matchId, ball); // only after the ball is safely stored
     if (newLoop) await deleteOldLoops(db, matchId, loopNo);
     return ball;
   }

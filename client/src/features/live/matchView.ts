@@ -1,5 +1,6 @@
 // Turns the raw list of balls into what the screen shows.
 // The scoring function is the same one the server uses.
+import { BATTING } from '../../../../shared/players';
 import { openOver } from '../../../../shared/prediction';
 import { isInningsOver, summarise, type Ball } from '../../../../shared/scorecard';
 
@@ -16,6 +17,27 @@ function withScores(balls: Ball[]): FeedBall[] {
     if (b.wicket) wickets += 1;
     return { ...b, scoreAfter: `${runs}/${wickets}` };
   });
+}
+
+function batterStats(balls: Ball[], name: string) {
+  const faced = balls.filter((b) => b.striker === name);
+  return {
+    name,
+    runs: faced.reduce((sum, b) => sum + b.runsBat, 0),
+    // A batter is not charged with facing a wide.
+    balls: faced.filter((b) => b.extraType !== 'wide').length,
+  };
+}
+
+function bowlerStats(balls: Ball[], name: string) {
+  const bowled = balls.filter((b) => b.bowler === name);
+  const legal = bowled.filter((b) => !b.extraType).length;
+  return {
+    name,
+    overs: `${Math.floor(legal / 6)}.${legal % 6}`,
+    runs: bowled.reduce((sum, b) => sum + b.runsBat + b.extras, 0),
+    wickets: bowled.filter((b) => b.wicket).length,
+  };
 }
 
 export function matchView(balls: Ball[]) {
@@ -42,6 +64,12 @@ export function matchView(balls: Ball[]) {
   return {
     latest,
     overDone,
+    // The two batters at the crease, the one on strike first. Empty once all out.
+    batters: [score.striker, score.nonStriker]
+      .map((position) => BATTING[latest.innings - 1][position])
+      .filter((name) => name && score.wickets < 10)
+      .map((name) => batterStats(current, name)),
+    bowler: bowlerStats(current, latest.bowler),
     score,
     target,
     open: openOver(match),

@@ -1,81 +1,49 @@
-import { useEffect, useState } from 'react';
-import { api, tokenStore, type User } from './lib/api';
-import AuthForm from './features/auth/AuthForm';
-import BallFeed from './features/live/BallFeed';
-import Leaderboard from './features/predictions/Leaderboard';
-import PredictionCard from './features/predictions/PredictionCard';
-import Scoreboard from './features/live/Scoreboard';
+import Header from './components/Header';
+import TabBar from './components/TabBar';
+import AskScreen from './features/ask/AskScreen';
+import ProfileScreen from './features/auth/ProfileScreen';
+import { useSession } from './features/auth/useSession';
+import ChatScreen from './features/chat/ChatScreen';
+import LiveScreen from './features/live/LiveScreen';
 import { matchView } from './features/live/matchView';
 import { useMatchSocket } from './features/live/useMatchSocket';
 import { useTeams } from './features/live/useTeams';
+import PredictionsScreen from './features/predictions/PredictionsScreen';
+import { useHashTab } from './lib/useHashTab';
 
 export default function App() {
+  // These live here, above the tabs, so switching tabs never drops the connection.
   const { balls, connected, leaders } = useMatchSocket('demo');
   const { teams, error, retry } = useTeams('demo');
+  const { user, logIn, logOut } = useSession();
+  const tab = useHashTab();
   const view = matchView(balls);
-  const [user, setUser] = useState<User | null>(null);
 
-  // Restore the session after a page reload.
-  useEffect(() => {
-    const token = tokenStore.get();
-    if (!token) return;
-    api<{ user: User }>('/api/auth/me', undefined, token)
-      .then((data) => setUser(data.user))
-      .catch(() => tokenStore.set(null));
-  }, []);
-
-  function logIn(token: string, loggedIn: User) {
-    tokenStore.set(token);
-    setUser(loggedIn);
-  }
-
-  function logOut() {
-    tokenStore.set(null);
-    setUser(null);
-  }
+  // Shown on the tabs that need match data, until it arrives.
+  const matchState = error ? (
+    <div className="card" role="alert">
+      <p>{error}</p>
+      <button onClick={retry}>Try again</button>
+    </div>
+  ) : !view ? (
+    <p className="card">{connected ? 'No balls yet. The match starts shortly.' : 'Loading the match…'}</p>
+  ) : null;
 
   return (
-    <main>
-      <header>
-        <h1>Krikbuzz Live</h1>
-        <p role="status" className={connected ? 'badge live' : 'badge'}>
-          {connected ? 'Live' : 'Reconnecting…'}
-        </p>
-      </header>
-
-      {error ? (
-        <div className="card" role="alert">
-          <p>{error}</p>
-          <button onClick={retry}>Try again</button>
-        </div>
-      ) : !teams || (!view && !connected) ? (
-        <p className="card">Loading the match…</p>
-      ) : !view ? (
-        <p className="card">No balls yet. The match will start shortly.</p>
-      ) : (
-        <>
-          <Scoreboard teams={teams} view={view} />
-          <PredictionCard
-            open={view.open}
-            current={{ innings: view.latest.innings, over: view.latest.over, done: view.overDone }}
-            leaders={leaders}
-            loggedIn={!!user}
-          />
-        </>
-      )}
-
-      <section className="card" aria-label="Your account">
-        {user ? (
-          <p>
-            Logged in as {user.name} ({user.role}) <button onClick={logOut}>Log out</button>
-          </p>
-        ) : (
-          <AuthForm onLogin={logIn} />
+    <>
+      <Header connected={connected} teams={teams} view={view} compact={tab !== 'live'} />
+      <main>
+        {tab === 'live' && (matchState ?? (view && <LiveScreen view={view} />))}
+        {tab === 'predictions' &&
+          (matchState ??
+            (view && <PredictionsScreen view={view} leaders={leaders} userId={user?.id} />))}
+        {tab === 'chat' && <ChatScreen />}
+        {tab === 'ask' && <AskScreen />}
+        {tab === 'profile' && (
+          <ProfileScreen user={user} leaders={leaders} onLogin={logIn} onLogout={logOut} />
         )}
-      </section>
-
-      <Leaderboard leaders={leaders} myId={user?.id} />
-      {view && <BallFeed balls={view.recent} />}
-    </main>
+      </main>
+      <TabBar tab={tab} />
+    </>
   );
 }

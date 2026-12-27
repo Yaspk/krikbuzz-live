@@ -7,7 +7,7 @@ export default function Leaderboard({ leaders, myId }: { leaders: Leader[] | nul
       {!leaders ? (
         <p>Loading…</p>
       ) : leaders.length === 0 ? (
-        <p>No predictions yet. Be the first.</p>
+        <p>No scores yet. Points appear when a predicted over ends.</p>
       ) : (
         <table className="feed" aria-labelledby="leaders-heading">
           <thead>

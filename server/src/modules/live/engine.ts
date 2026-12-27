@@ -1,9 +1,6 @@
+import { BATTING } from '../../../../shared/players.js';
 import { isInningsOver, summarise, type Delivery } from '../../../../shared/scorecard.js';
 
-const BATTING = [
-  ['R Sharma', 'I Kishan', 'S Yadav', 'T Varma', 'H Pandya', 'T David', 'N Wadhera', 'P Chawla', 'J Bumrah', 'T Boult', 'A Madhwal'],
-  ['R Gaikwad', 'D Conway', 'A Rahane', 'S Dube', 'R Jadeja', 'M Ali', 'MS Dhoni', 'D Chahar', 'T Deshpande', 'M Theekshana', 'M Pathirana'],
-];
 // Index 0 is who bowls in innings 1, so it holds the second team's bowlers.
 const BOWLING = [
   ['D Chahar', 'T Deshpande', 'M Theekshana', 'M Pathirana', 'R Jadeja'],

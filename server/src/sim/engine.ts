@@ -1,4 +1,4 @@
-import { summarise, type Delivery } from '../domain/scorecard.js';
+import { isInningsOver, summarise, type Delivery } from '../domain/scorecard.js';
 
 const BATTING = [
   ['R Sharma', 'I Kishan', 'S Yadav', 'T Varma', 'H Pandya', 'T David', 'N Wadhera', 'P Chawla', 'J Bumrah', 'T Boult', 'A Madhwal'],
@@ -9,8 +9,6 @@ const BOWLING = [
   ['D Chahar', 'T Deshpande', 'M Theekshana', 'M Pathirana', 'R Jadeja'],
   ['J Bumrah', 'T Boult', 'P Chawla', 'A Madhwal', 'H Pandya'],
 ];
-
-const OVERS = 20;
 
 // Each outcome has a weight out of 100.
 const OUTCOMES: [weight: number, runsBat: number, extraType: Delivery['extraType'], wicket: boolean][] = [
@@ -28,11 +26,6 @@ const OUTCOMES: [weight: number, runsBat: number, extraType: Delivery['extraType
 function pickOutcome(random: () => number) {
   let roll = random() * 100;
   return OUTCOMES.find(([weight]) => (roll -= weight) < 0) ?? OUTCOMES[0];
-}
-
-function isInningsOver(balls: Delivery[], innings: number, target: number) {
-  const s = summarise(balls);
-  return s.wickets === 10 || s.legalBalls === OVERS * 6 || (innings === 2 && s.runs >= target);
 }
 
 // Works out the next delivery from the deliveries already bowled in this match loop.

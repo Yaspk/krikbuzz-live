@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { seedAdmin } from './auth.js';
 import { loadConfig } from './config.js';
 import { createPool, runSqlFile } from './db/pool.js';
+import { settlePredictions } from './db/predictions.js';
 import { createRunner } from './sim/runner.js';
 import { attachWebSocket, createHub } from './ws/hub.js';
 
@@ -17,7 +18,11 @@ if (config.adminEmail && config.adminPassword) {
 }
 
 const hub = createHub(db);
-const runner = createRunner(db, hub.publish);
+const runner = createRunner(db, (matchId, ball) => {
+  hub.publish(matchId, ball);
+  // Not awaited, so scoring predictions never delays the live feed.
+  settlePredictions(db, matchId).catch((err) => console.error('scoring', err.message));
+});
 const server = createServer(createApp(db, config.jwtSecret, runner));
 attachWebSocket(server, hub);
 

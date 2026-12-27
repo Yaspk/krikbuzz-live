@@ -31,6 +31,15 @@ export function requireAuth(secret: string): RequestHandler {
 }
 
 // Use after requireAuth.
+export const requireFan: RequestHandler = (_req, res, next) => {
+  if (res.locals.user?.role !== 'fan') {
+    res.status(403).json({ error: 'Only fans can make predictions' });
+    return;
+  }
+  next();
+};
+
+// Use after requireAuth.
 export const requireAdmin: RequestHandler = (_req, res, next) => {
   if (res.locals.user?.role !== 'admin') {
     res.status(403).json({ error: 'Admins only' });

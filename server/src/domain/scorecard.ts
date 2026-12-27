@@ -45,3 +45,10 @@ export function summarise(balls: Delivery[]) {
     nonStriker,
   };
 }
+
+export const OVERS = 20;
+
+export function isInningsOver(balls: Delivery[], innings: number, target: number) {
+  const s = summarise(balls);
+  return s.wickets === 10 || s.legalBalls === OVERS * 6 || (innings === 2 && s.runs >= target);
+}

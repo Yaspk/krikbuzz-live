@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Db } from './db/pool.js';
 import { authRoutes } from './routes/auth.js';
 import { matchRoutes } from './routes/matches.js';
+import { predictionRoutes } from './routes/predictions.js';
 import type { Runner } from './sim/runner.js';
 
 const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
@@ -21,6 +22,7 @@ export function createApp(db: Db, jwtSecret: string, runner: Runner) {
 
   app.use('/api/auth', authRoutes(db, jwtSecret));
   app.use('/api/matches', matchRoutes(db, jwtSecret, runner));
+  app.use('/api/matches', predictionRoutes(db, jwtSecret));
 
   // Unknown API routes get a JSON 404, not the web page.
   app.use('/api', (_req, res) => {

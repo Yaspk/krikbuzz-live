@@ -33,3 +33,17 @@ CREATE TABLE IF NOT EXISTS balls (
   commentary TEXT,
   PRIMARY KEY (match_id, seq)
 );
+
+-- One row per fan per over. points stays NULL until the over has finished.
+-- runs stays NULL if the over was never bowled (for example, all out first).
+CREATE TABLE IF NOT EXISTS predictions (
+  user_id  INTEGER NOT NULL REFERENCES users (id),
+  match_id TEXT    NOT NULL REFERENCES matches (id),
+  loop_no  INTEGER NOT NULL,
+  innings  INTEGER NOT NULL,
+  over_no  INTEGER NOT NULL,
+  bucket   INTEGER NOT NULL CHECK (bucket BETWEEN 0 AND 4),
+  runs     INTEGER,
+  points   INTEGER,
+  PRIMARY KEY (user_id, match_id, loop_no, innings, over_no)
+);

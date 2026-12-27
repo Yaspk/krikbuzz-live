@@ -98,3 +98,11 @@ form + .meta { margin-top: var(--s3); }
 .composer { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); }
 .composer input { min-width: 0; }
 .notice { padding: var(--s2) var(--s3); background: #fee2e2; color: var(--red); border-radius: var(--radius-small); }
+
+/* Ask the match */
+.answers { display: grid; gap: var(--s4); max-height: 45vh; overflow-y: auto; margin-bottom: var(--s3); }
+.question { justify-self: end; margin-left: 15%; padding: var(--s2) var(--s3); background: var(--blue); color: #fff; border-radius: var(--radius-small); }
+.answers > div { display: grid; gap: var(--s2); }
+.answer { margin-right: 10%; padding: var(--s2) var(--s3); background: var(--page); border-radius: var(--radius-small); }
+.suggestions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+.suggestions button { background: var(--blue-soft); color: var(--blue); font-size: var(--small); }

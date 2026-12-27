@@ -56,3 +56,9 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   text       TEXT    NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Commentary lines written by the AI, one set for each kind of delivery.
+CREATE TABLE IF NOT EXISTS commentary_lines (
+  outcome TEXT PRIMARY KEY,
+  lines   TEXT NOT NULL
+);

@@ -38,7 +38,7 @@ export default function App() {
           (matchState ??
             (view && <PredictionsScreen view={view} leaders={leaders} userId={user?.id} />))}
         {tab === 'chat' && <ChatScreen messages={messages} error={chatError} userId={user?.id} />}
-        {tab === 'ask' && <AskScreen />}
+        {tab === 'ask' && <AskScreen loggedIn={!!user} />}
         {tab === 'profile' && (
           <ProfileScreen user={user} leaders={leaders} onLogin={logIn} onLogout={logOut} />
         )}

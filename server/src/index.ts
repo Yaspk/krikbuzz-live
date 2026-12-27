@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
+import type { Ball } from '../../shared/scorecard.js';
 import { createApp } from './app.js';
 import { seedAdmin } from './modules/auth/auth.service.js';
+import { createCommentator } from './modules/ai/commentary.js';
 import { createLlm } from './modules/ai/llm.js';
 import { loadConfig } from './config.js';
 import { leaderboard } from './modules/predictions/prediction.repo.js';
@@ -19,7 +21,19 @@ if (config.adminEmail && config.adminPassword) {
 }
 
 const hub = createHub(db);
-const runner = createRunner(db, hub.publish, async (matchId) => {
+// Commentary is written in the background, so it gets more time than a user request.
+const commentator = createCommentator(
+  db,
+  createLlm(config.groqApiKey, config.groqModel, 15_000, 1500),
+  hub.broadcast,
+);
+
+function onBall(matchId: string, ball: Ball) {
+  hub.publish(matchId, ball); // the score goes out first
+  commentator.add(matchId, ball).catch((err) => console.error('commentary', err.message));
+}
+
+const runner = createRunner(db, onBall, async (matchId) => {
   try {
     hub.broadcast(matchId, { type: 'leaderboard', leaderboard: await leaderboard(db, matchId) });
   } catch (err) {

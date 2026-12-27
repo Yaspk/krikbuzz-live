@@ -4,7 +4,12 @@ export type Llm = (system: string, user: string) => Promise<string | null>;
 
 export const noLlm: Llm = async () => null;
 
-export function createLlm(apiKey: string | undefined, model: string, timeoutMs = 3000): Llm {
+export function createLlm(
+  apiKey: string | undefined,
+  model: string,
+  timeoutMs = 3000,
+  maxTokens = 500,
+): Llm {
   if (!apiKey) return noLlm;
 
   return async (system, user) => {
@@ -16,7 +21,7 @@ export function createLlm(apiKey: string | undefined, model: string, timeoutMs =
           model,
           temperature: 0,
           reasoning_effort: 'low',
-          max_completion_tokens: 500,
+          max_completion_tokens: maxTokens,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: user },

@@ -15,6 +15,8 @@ function mergeChat(old: ChatMessage[], incoming: ChatMessage[]) {
 export function useMatchSocket(matchId: string) {
   const [balls, setBalls] = useState<Ball[]>([]);
   const [connected, setConnected] = useState(false);
+  // Commentary arrives just after its ball, so it is kept by seq and joined below.
+  const [notes, setNotes] = useState<Record<number, string>>({});
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [chatError, setChatError] = useState(false);
   const [leaders, setLeaders] = useState<Leader[] | null>(null);
@@ -47,6 +49,9 @@ export function useMatchSocket(matchId: string) {
       };
       socket.onmessage = (event) => {
         const message = JSON.parse(event.data);
+        if (message.type === 'commentary') {
+          setNotes((old) => ({ ...old, [message.seq]: message.commentary }));
+        }
         if (message.type === 'chat') setMessages((old) => mergeChat(old ?? [], [message.message]));
         if (message.type === 'leaderboard') setLeaders(message.leaderboard);
         if (message.type !== 'ball' || message.seq <= lastSeq) return;
@@ -70,5 +75,7 @@ export function useMatchSocket(matchId: string) {
     };
   }, [matchId]);
 
-  return { balls, connected, leaders, messages, chatError };
+  const withCommentary = balls.map((b) => (notes[b.seq] ? { ...b, commentary: notes[b.seq] } : b));
+
+  return { balls: withCommentary, connected, leaders, messages, chatError };
 }

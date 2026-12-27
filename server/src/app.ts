@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Db } from './db/pool.js';
 import { noLlm } from './modules/ai/llm.js';
 import { chatRoutes, type ChatDeps } from './modules/chat/chat.routes.js';
+import { askRoutes } from './modules/ask/ask.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { matchRoutes } from './modules/matches/match.routes.js';
 import { predictionRoutes } from './modules/predictions/prediction.routes.js';
@@ -32,6 +33,8 @@ export function createApp(
   app.use('/api/matches', predictionRoutes(db, jwtSecret));
 
   app.use('/api/matches', chatRoutes(db, jwtSecret, chat));
+
+  app.use('/api/matches', askRoutes(db, jwtSecret, chat.llm));
 
   // Unknown API routes get a JSON 404, not the web page.
   app.use('/api', (_req, res) => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Leader } from '../../../../shared/prediction';
 import { api, tokenStore, type User } from '../../lib/api';
+import WicketAlertsCard from '../alerts/WicketAlertsCard';
 import AuthForm from './AuthForm';
 
 type Props = {
@@ -52,6 +53,8 @@ export default function ProfileScreen({ user, leaders, onLogin, onLogout }: Prop
             : 'No leaderboard points to show yet.'}
         </p>
       </section>
+
+      <WicketAlertsCard />
 
       {/* Hiding this is only for tidiness. The server is what checks the role. */}
       {user.role === 'admin' && (

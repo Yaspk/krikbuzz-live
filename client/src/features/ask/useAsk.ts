@@ -16,10 +16,10 @@ export function useAsk() {
         '/api/matches/demo/ask', { question }, tokenStore.get() ?? undefined,
       );
       setHistory((old) => [...old, { question, answer }].slice(-10));
-      return true;
+      return answer;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not ask');
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }

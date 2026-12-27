@@ -7,6 +7,7 @@ import { askRoutes } from './modules/ask/ask.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { matchRoutes } from './modules/matches/match.routes.js';
 import { predictionRoutes } from './modules/predictions/prediction.routes.js';
+import { pushRoutes } from './modules/push/push.routes.js';
 import { summaryRoutes } from './modules/summary/summary.routes.js';
 import type { Runner } from './modules/live/runner.js';
 
@@ -33,6 +34,7 @@ export function createApp(
   app.use('/api/matches', matchRoutes(db, jwtSecret, runner));
   app.use('/api/matches', predictionRoutes(db, jwtSecret));
   app.use('/api/matches', summaryRoutes(db));
+  app.use('/api/matches', pushRoutes(db, jwtSecret));
 
   app.use('/api/matches', chatRoutes(db, jwtSecret, chat));
 

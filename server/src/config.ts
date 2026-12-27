@@ -17,6 +17,8 @@ export function loadConfig() {
     // Set SIMULATOR=off on your laptop so only the live server writes balls.
     simulator: process.env.SIMULATOR !== 'off',
     adminEmail: process.env.ADMIN_EMAIL,
+    // Push services use this to contact you about your notifications.
+    vapidSubject: process.env.VAPID_SUBJECT || `mailto:${process.env.ADMIN_EMAIL || 'admin@example.com'}`,
     adminPassword: process.env.ADMIN_PASSWORD,
   };
 }

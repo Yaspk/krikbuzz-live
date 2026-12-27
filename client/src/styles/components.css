@@ -53,6 +53,15 @@
 .summary-score { margin-bottom: var(--s3); }
 .highlights { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s2); }
 
+/* Voice */
+.composer.with-mic { grid-template-columns: 1fr auto auto; }
+.mic { display: grid; place-items: center; width: 2.75rem; padding: 0; background: var(--blue-soft); color: var(--blue); }
+.mic svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mic.listening { background: var(--red); color: #fff; }
+
+/* Offline */
+.offline { padding: var(--s2) var(--s3); background: #fef3c7; border-radius: var(--radius-small); }
+
 /* Predictions */
 .segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s1); padding: var(--s1); background: #e2e6f0; border-radius: var(--radius); }
 .segments button { background: none; color: var(--grey); }

@@ -1,4 +1,4 @@
-import { ballsInLoop, deleteOldLoops, insertBall, latestPosition } from './ball.repo.js';
+import { ballsInLoop, insertBall, latestPosition } from './ball.repo.js';
 import type { Db } from '../../db/pool.js';
 import { settle } from '../predictions/prediction.repo.js';
 import { isInningsOver, summarise, type Ball } from '../../../../shared/scorecard.js';
@@ -48,7 +48,6 @@ export function createRunner(
     } catch (err) {
       console.error('scoring', (err as Error).message);
     }
-    if (newLoop) await deleteOldLoops(db, matchId, loopNo);
     return ball;
   }
 

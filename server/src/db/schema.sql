@@ -71,3 +71,16 @@ CREATE TABLE IF NOT EXISTS innings_summaries (
   summary  TEXT    NOT NULL,
   PRIMARY KEY (match_id, loop_no, innings)
 );
+
+-- Devices that asked for wicket alerts.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint TEXT    PRIMARY KEY,
+  user_id  INTEGER NOT NULL REFERENCES users (id),
+  match_id TEXT    NOT NULL REFERENCES matches (id)
+);
+
+-- The server's own key for signing push messages. Never sent to anyone.
+CREATE TABLE IF NOT EXISTS push_keys (
+  id          INTEGER PRIMARY KEY,
+  private_jwk TEXT NOT NULL
+);

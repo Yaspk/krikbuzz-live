@@ -13,6 +13,18 @@ export async function ballsSince(db: Db, matchId: string, since: number): Promis
   return rows;
 }
 
+// Bounded replay pages keep reconnecting sockets from loading an entire match
+// into memory in one query. The caller advances the cursor using the last seq.
+export async function ballsSincePage(
+  db: Db, matchId: string, since: number, limit = 500,
+): Promise<Ball[]> {
+  const { rows } = await db.query(
+    `SELECT ${COLUMNS} FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3`,
+    [matchId, since, limit],
+  );
+  return rows;
+}
+
 export async function latestPosition(db: Db, matchId: string) {
   const { rows } = await db.query(
     'SELECT seq, loop_no AS "loopNo" FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT 1',
@@ -39,6 +51,3 @@ export async function insertBall(db: Db, matchId: string, loopNo: number, b: Bal
   );
 }
 
-export async function deleteOldLoops(db: Db, matchId: string, currentLoop: number) {
-  await db.query('DELETE FROM balls WHERE match_id = $1 AND loop_no < $2', [matchId, currentLoop - 1]);
-}

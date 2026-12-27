@@ -3,12 +3,23 @@ import Card from '../../components/ui/Card';
 import EmptyState from '../../components/ui/EmptyState';
 import AnswerList from './AnswerList';
 import { useAsk } from './useAsk';
+import { speak, useVoice } from './useVoice';
+import VoiceButton from './VoiceButton';
 
 const EXAMPLES = ['Who is the top scorer?', 'What is the run rate?', 'Who has most wickets?'];
 
 export default function AskScreen({ loggedIn }: { loggedIn: boolean }) {
   const { history, error, busy, ask } = useAsk();
   const [question, setQuestion] = useState('');
+
+  const voice = useVoice(async (spoken) => {
+    setQuestion(spoken);
+    const answer = await ask(spoken);
+    if (answer) {
+      setQuestion('');
+      speak(answer);
+    }
+  });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -35,8 +46,8 @@ export default function AskScreen({ loggedIn }: { loggedIn: boolean }) {
             ))}
           </div>
           <form onSubmit={submit}>
-            {error && <p className="notice" role="alert">{error}</p>}
-            <div className="composer">
+            {(error || voice.error) && <p className="notice" role="alert">{error || voice.error}</p>}
+            <div className={voice.supported ? 'composer with-mic' : 'composer'}>
               <input
                 aria-label="Your question"
                 placeholder="Ask a question…"
@@ -44,6 +55,9 @@ export default function AskScreen({ loggedIn }: { loggedIn: boolean }) {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
               />
+              {voice.supported && (
+                <VoiceButton listening={voice.listening} disabled={busy} onClick={voice.toggle} />
+              )}
               <button disabled={busy || !question.trim()}>{busy ? 'Asking…' : 'Ask'}</button>
             </div>
           </form>

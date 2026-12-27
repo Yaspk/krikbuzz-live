@@ -8,6 +8,7 @@ import { loadConfig } from './config.js';
 import { leaderboard } from './modules/predictions/prediction.repo.js';
 import { createPool, runSqlFile } from './db/pool.js';
 import { createRunner } from './modules/live/runner.js';
+import { createNotifier } from './modules/push/notifier.js';
 import { createSummariser } from './modules/summary/summariser.js';
 import { attachWebSocket, createHub } from './modules/live/hub.js';
 
@@ -27,9 +28,12 @@ const backgroundLlm = createLlm(config.groqApiKey, config.groqModel, 15_000, 150
 const commentator = createCommentator(db, backgroundLlm, hub.broadcast);
 const summariser = createSummariser(db, backgroundLlm, hub.broadcast);
 
+const notifier = createNotifier(db, config.vapidSubject);
+
 function onBall(matchId: string, ball: Ball) {
   hub.publish(matchId, ball); // the score goes out first
   commentator.add(matchId, ball).catch((err) => console.error('commentary', err.message));
+  if (ball.wicket) notifier.wicket(matchId).catch((err) => console.error('push', err.message));
 }
 
 const runner = createRunner(db, onBall, async (matchId) => {

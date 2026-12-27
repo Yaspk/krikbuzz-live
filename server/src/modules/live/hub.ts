@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
-import { ballsSince } from './ball.repo.js';
+import { ballsSincePage } from './ball.repo.js';
 import type { Db } from '../../db/pool.js';
 import type { Ball } from '../../../../shared/scorecard.js';
 import { toMessage } from '../matches/match.routes.js';
@@ -12,6 +12,8 @@ type Client = {
 };
 
 const MAX_UNSENT_BYTES = 1_000_000;
+const REPLAY_PAGE_SIZE = 500;
+const MAX_REPLAY_BUFFER = 5_000;
 
 export function createHub(db: Db) {
   const rooms = new Map<string, Set<Client>>();
@@ -25,8 +27,16 @@ export function createHub(db: Db) {
   function publish(matchId: string, ball: Ball) {
     const data = JSON.stringify(toMessage(ball)); // turn into text once for everyone
     for (const client of rooms.get(matchId) ?? []) {
-      if (client.buffer) client.buffer.push(ball);
-      // A very slow client is dropped. It reconnects and replays what it missed.
+      if (client.buffer) {
+        client.buffer.push(ball);
+        // A replaying client that cannot keep up is closed and can safely retry
+        // from its last received seq; all committed balls remain in PostgreSQL.
+        if (client.buffer.length > MAX_REPLAY_BUFFER) {
+          client.socket.close(1013, 'Replay backlog; reconnect to resume');
+          rooms.get(matchId)?.delete(client);
+        }
+      }
+      // A very slow live client is dropped. It reconnects and replays what it missed.
       else if (client.socket.bufferedAmount > MAX_UNSENT_BYTES) client.socket.terminate();
       else send(client, ball, data);
     }
@@ -51,10 +61,21 @@ export function createHub(db: Db) {
 
     if (since === null) return;
 
-    // 2. Send the missed balls from the database.
-    for (const ball of await ballsSince(db, matchId, since)) send(client, ball);
+    // 2. Replay in bounded pages. The room buffer captures deliveries committed
+    // while these queries run, so replay always finishes before live delivery.
+    let cursor = since;
+    while (client.socket.readyState === WebSocket.OPEN) {
+      const page = await ballsSincePage(db, matchId, cursor, REPLAY_PAGE_SIZE);
+      if (page.length === 0) break;
+      for (const ball of page) {
+        send(client, ball);
+        cursor = ball.seq;
+      }
+      if (page.length < REPLAY_PAGE_SIZE) break;
+    }
 
     // 3. Send what arrived meanwhile (send skips repeats), then go live.
+    // The buffer may include balls already returned by a replay page.
     for (const ball of client.buffer ?? []) send(client, ball);
     client.buffer = null;
   }

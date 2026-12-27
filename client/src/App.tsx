@@ -1,69 +1,81 @@
-import { useEffect, useRef } from 'react';
-import BottomNav from './components/navigation/BottomNav';
-import { useAuth } from './context/AuthContext';
-import { matchView } from './features/live-feed/matchView';
-import { useMatchSocket } from './hooks/useMatchSocket';
-import { useTeams } from './hooks/useTeams';
-import ForgotPassword from './pages/auth/ForgotPassword';
-import Login from './pages/auth/Login';
-import Signup from './pages/auth/Signup';
-import LiveMatch from './pages/fan/LiveMatch';
-import Predictions from './pages/fan/Predictions';
-import Profile from './pages/fan/Profile';
-import { go, useRoute, type Route } from './routes/useRoute';
+import { useEffect, useState } from 'react';
+import { api, tokenStore, type User } from './lib/api';
+import AuthForm from './features/auth/AuthForm';
+import BallFeed from './features/live/BallFeed';
+import Leaderboard from './features/predictions/Leaderboard';
+import PredictionCard from './features/predictions/PredictionCard';
+import Scoreboard from './features/live/Scoreboard';
+import { matchView } from './features/live/matchView';
+import { useMatchSocket } from './features/live/useMatchSocket';
+import { useTeams } from './features/live/useTeams';
 
 export default function App() {
-  const route = useRoute();
-  const { user, token, loading, logout } = useAuth();
-  const { balls, connected } = useMatchSocket('demo');
+  const { balls, connected, leaders } = useMatchSocket('demo');
   const { teams, error, retry } = useTeams('demo');
   const view = matchView(balls);
+  const [user, setUser] = useState<User | null>(null);
 
-  const isAuthRoute = route === 'login' || route === 'signup' || route === 'forgot-password';
-  // Where to return to after logging in.
-  const returnTo = useRef<Route>('live');
-  if (!isAuthRoute) returnTo.current = route;
-
+  // Restore the session after a page reload.
   useEffect(() => {
-    if (user && isAuthRoute) go(returnTo.current);
-  }, [user, isAuthRoute]);
+    const token = tokenStore.get();
+    if (!token) return;
+    api<{ user: User }>('/api/auth/me', undefined, token)
+      .then((data) => setUser(data.user))
+      .catch(() => tokenStore.set(null));
+  }, []);
 
-  if (!user && !loading) {
-    if (route === 'signup') return <Signup />;
-    if (route === 'forgot-password') return <ForgotPassword />;
-    if (route === 'login' || route === 'profile') return <Login />;
+  function logIn(token: string, loggedIn: User) {
+    tokenStore.set(token);
+    setUser(loggedIn);
+  }
+
+  function logOut() {
+    tokenStore.set(null);
+    setUser(null);
   }
 
   return (
-    <>
-      <header className="app-bar">
-        <h1>KrikBuzz</h1>
+    <main>
+      <header>
+        <h1>Krikbuzz Live</h1>
         <p role="status" className={connected ? 'badge live' : 'badge'}>
           {connected ? 'Live' : 'Reconnecting…'}
         </p>
       </header>
 
-      <main>
-        {route === 'live' && (
-          <LiveMatch teams={teams} view={view} connected={connected} error={error} retry={retry} />
-        )}
-        {(route === 'predictions' || route === 'profile') && loading && (
-          <p className="card" role="status">Checking your account…</p>
-        )}
-        {route === 'predictions' && !loading &&
-          (user && token ? (
-            <Predictions user={user} token={token} view={view} onExpired={logout} />
-          ) : (
-            <div className="card">
-              <h2>Predictions</h2>
-              <p>Log in to predict the next over and join the leaderboard.</p>
-              <button onClick={() => go('login')}>Log in or sign up</button>
-            </div>
-          ))}
-        {route === 'profile' && !loading && <Profile />}
-      </main>
+      {error ? (
+        <div className="card" role="alert">
+          <p>{error}</p>
+          <button onClick={retry}>Try again</button>
+        </div>
+      ) : !teams || (!view && !connected) ? (
+        <p className="card">Loading the match…</p>
+      ) : !view ? (
+        <p className="card">No balls yet. The match will start shortly.</p>
+      ) : (
+        <>
+          <Scoreboard teams={teams} view={view} />
+          <PredictionCard
+            open={view.open}
+            current={{ innings: view.latest.innings, over: view.latest.over, done: view.overDone }}
+            leaders={leaders}
+            loggedIn={!!user}
+          />
+        </>
+      )}
 
-      <BottomNav screen={route === 'predictions' || route === 'profile' ? route : 'live'} onChange={go} />
-    </>
+      <section className="card" aria-label="Your account">
+        {user ? (
+          <p>
+            Logged in as {user.name} ({user.role}) <button onClick={logOut}>Log out</button>
+          </p>
+        ) : (
+          <AuthForm onLogin={logIn} />
+        )}
+      </section>
+
+      <Leaderboard leaders={leaders} myId={user?.id} />
+      {view && <BallFeed balls={view.recent} />}
+    </main>
   );
 }

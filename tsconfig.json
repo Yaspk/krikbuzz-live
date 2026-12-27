@@ -5,8 +5,8 @@
     "moduleResolution": "NodeNext",
     "strict": true,
     "skipLibCheck": true,
-    "rootDir": "server/src",
-    "outDir": "dist/server"
+    "rootDir": ".",
+    "outDir": "dist"
   },
-  "include": ["server/src"]
+  "include": ["server/src", "shared"]
 }

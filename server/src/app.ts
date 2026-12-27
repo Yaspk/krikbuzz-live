@@ -1,12 +1,16 @@
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import path from 'node:path';
 import type { Db } from './db/pool.js';
-import { handleError } from './middleware/error.middleware.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
-import { deliveryRoutes } from './modules/live-feed/delivery.routes.js';
-import type { Runner } from './modules/live-feed/simulator/runner.js';
 import { matchRoutes } from './modules/matches/match.routes.js';
 import { predictionRoutes } from './modules/predictions/prediction.routes.js';
+import type { Runner } from './modules/live/runner.js';
+
+const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
+  const status = err.status ?? 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? 'Something went wrong' : 'Bad request' });
+};
 
 export function createApp(db: Db, jwtSecret: string, runner: Runner) {
   const app = express();
@@ -17,8 +21,7 @@ export function createApp(db: Db, jwtSecret: string, runner: Runner) {
   });
 
   app.use('/api/auth', authRoutes(db, jwtSecret));
-  app.use('/api/matches', matchRoutes(db));
-  app.use('/api/matches', deliveryRoutes(db, jwtSecret, runner));
+  app.use('/api/matches', matchRoutes(db, jwtSecret, runner));
   app.use('/api/matches', predictionRoutes(db, jwtSecret));
 
   // Unknown API routes get a JSON 404, not the web page.

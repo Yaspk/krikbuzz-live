@@ -1,7 +1,6 @@
 import { Router } from 'express';
+import { checkPassword, hashPassword, requireAuth, signToken } from './auth.service.js';
 import type { Db } from '../../db/pool.js';
-import { requireAuth } from './auth.middleware.js';
-import { checkPassword, hashPassword, signToken } from './auth.service.js';
 
 // Reads a string field, so numbers or objects in the body cannot cause crashes.
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');

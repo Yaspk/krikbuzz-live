@@ -57,3 +57,14 @@ it('gives bowling figures when the question is about wickets', async () => {
   expect(await ask('How many wickets does Chahar have?')).toContain('D Chahar has 0 wickets');
   expect(await ask('How many runs has Chahar made?')).toContain('has not faced a ball');
 });
+
+it('answers questions about the teams', async () => {
+  expect(await ask('names of teams playing')).toBe('A are playing B.');
+  expect(await ask('which team is batting')).toContain('A are batting in innings 1.');
+  expect(await ask("who's bowling?")).toContain('B are bowling. D Chahar');
+});
+
+it('handles economy questions and refuses career ones', async () => {
+  expect(await ask('Who bowled the most economical spell?')).toBe('No bowler has completed an over yet.');
+  expect(await ask("What is Sharma's career average?")).toBe(REFUSAL);
+});

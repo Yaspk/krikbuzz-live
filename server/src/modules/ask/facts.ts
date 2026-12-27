@@ -67,5 +67,26 @@ export function matchFacts(balls: Delivery[], teams: [string, string]): Fact[] {
     ? `The most wickets belong to ${bowlers.filter((b) => b.wickets === most).map((b) => b.name).join(' and ')}, with ${most}.`
     : 'No bowler has taken a wicket yet.');
 
+  // Teams and who is on the field. Added last, so earlier fact numbers stay the same.
+  const bowling = teams[latest.innings === 1 ? 1 : 0];
+  add('teams', `${teams[0]} are playing ${teams[1]}.`);
+  const atCrease = [now.striker, now.nonStriker]
+    .map((position) => BATTING[latest.innings - 1][position])
+    .filter((name) => name && now.wickets < 10);
+  add('batting', `${team} are batting in innings ${latest.innings}.` +
+    (atCrease.length ? ` At the crease: ${atCrease.join(' and ')}.` : ''));
+  add('bowling', `${bowling} are bowling. ${latest.bowler} bowled the latest ball.`);
+
+  // Runs conceded per six legal balls. Needs a full over, so one ball cannot win.
+  const rates = [...new Set(balls.map((b) => b.bowler))].flatMap((name) => {
+    const bowled = balls.filter((b) => b.bowler === name);
+    const legal = bowled.filter((b) => !b.extraType).length;
+    return legal >= 6 ? [{ name, rate: (sum(bowled) * 6) / legal }] : [];
+  });
+  const lowest = Math.min(...rates.map((r) => r.rate));
+  add('economy', rates.length
+    ? `The most economical bowling is by ${rates.filter((r) => r.rate === lowest).map((r) => r.name).join(' and ')}, at ${lowest.toFixed(2)} runs per over.`
+    : 'No bowler has completed an over yet.');
+
   return facts;
 }

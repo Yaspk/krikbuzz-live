@@ -7,7 +7,7 @@ import { ballsInLoop, latestPosition } from '../live/ball.repo.js';
 import { answerQuestion } from './answer.js';
 import { matchFacts } from './facts.js';
 
-export function askRoutes(db: Db, secret: string, llm: Llm) {
+export function askRoutes(db: Db, secret: string, llm: Llm, rateLimit?: (scope: string, userId: number) => Promise<number>) {
   const router = Router();
   const limit = createRateLimiter(); // protects the model's free quota
 
@@ -22,7 +22,7 @@ export function askRoutes(db: Db, secret: string, llm: Llm) {
       res.status(400).json({ error: 'Ask a question of up to 200 characters' });
       return;
     }
-    const wait = limit(res.locals.user.id);
+    const wait = rateLimit ? await rateLimit('ask', res.locals.user.id) : limit(res.locals.user.id);
     if (wait) {
       res.status(429).json({ error: `Too many questions. Try again in ${wait} seconds.` });
       return;

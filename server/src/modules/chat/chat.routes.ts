@@ -9,9 +9,10 @@ import { createRateLimiter } from './rate-limit.js';
 export type ChatDeps = {
   llm: Llm;
   broadcast: (matchId: string, message: object) => void;
+  rateLimit?: (scope: string, userId: number) => Promise<number>;
 };
 
-export function chatRoutes(db: Db, secret: string, { llm, broadcast }: ChatDeps) {
+export function chatRoutes(db: Db, secret: string, { llm, broadcast, rateLimit }: ChatDeps) {
   const router = Router();
   const limit = createRateLimiter();
 
@@ -32,7 +33,7 @@ export function chatRoutes(db: Db, secret: string, { llm, broadcast }: ChatDeps)
     }
 
     // Checked before moderation, so spam cannot use up the model's quota.
-    const wait = limit(res.locals.user.id);
+    const wait = rateLimit ? await rateLimit('chat', res.locals.user.id) : limit(res.locals.user.id);
     if (wait) {
       res.set('Retry-After', String(wait));
       res.status(429).json({ error: `Too many messages. Try again in ${wait} seconds.` });

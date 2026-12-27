@@ -11,6 +11,7 @@ export function loadConfig() {
   return {
     port: Number(process.env.PORT) || 3000,
     databaseUrl: required('DATABASE_URL'),
+    redisUrl: process.env.REDIS_URL,
     jwtSecret,
     groqApiKey: process.env.GROQ_API_KEY, // optional: chat still works without it
     groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',

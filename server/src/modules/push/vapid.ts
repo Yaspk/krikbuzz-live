@@ -1,4 +1,4 @@
-import { createPrivateKey, createPublicKey, generateKeyPairSync, sign} from 'node:crypto';
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
 import type { Db } from '../../db/pool.js';
 
 // VAPID (RFC 8292) proves to the push service that a message comes from our server.

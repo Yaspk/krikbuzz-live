@@ -38,7 +38,7 @@ export function createApp(
 
   app.use('/api/matches', chatRoutes(db, jwtSecret, chat));
 
-  app.use('/api/matches', askRoutes(db, jwtSecret, chat.llm));
+  app.use('/api/matches', askRoutes(db, jwtSecret, chat.llm, chat.rateLimit));
 
   // Unknown API routes get a JSON 404, not the web page.
   app.use('/api', (_req, res) => {

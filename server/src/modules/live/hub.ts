@@ -5,6 +5,13 @@ import type { Db } from '../../db/pool.js';
 import type { Ball } from '../../../../shared/scorecard.js';
 import { toMessage } from '../matches/match.routes.js';
 
+export type LiveEvent = { kind: 'ball' | 'broadcast'; matchId: string; payload: unknown };
+
+export type LiveBus = {
+  publish(event: LiveEvent): Promise<void>;
+  subscribe(handler: (event: LiveEvent) => void): Promise<void>;
+};
+
 type Client = {
   socket: WebSocket;
   lastSeq: number; // highest seq already sent to this client
@@ -15,7 +22,7 @@ const MAX_UNSENT_BYTES = 1_000_000;
 const REPLAY_PAGE_SIZE = 500;
 const MAX_REPLAY_BUFFER = 5_000;
 
-export function createHub(db: Db) {
+export function createHub(db: Db, bus?: LiveBus) {
   const rooms = new Map<string, Set<Client>>();
 
   function send(client: Client, ball: Ball, data = JSON.stringify(toMessage(ball))) {
@@ -24,7 +31,7 @@ export function createHub(db: Db) {
     client.socket.send(data);
   }
 
-  function publish(matchId: string, ball: Ball) {
+  function deliverBall(matchId: string, ball: Ball) {
     const data = JSON.stringify(toMessage(ball)); // turn into text once for everyone
     for (const client of rooms.get(matchId) ?? []) {
       if (client.buffer) {
@@ -42,13 +49,28 @@ export function createHub(db: Db) {
     }
   }
 
+  function publish(matchId: string, ball: Ball) {
+    deliverBall(matchId, ball);
+    if (bus) void bus.publish({ kind: 'ball', matchId, payload: ball }).catch((err) => console.error('redis publish', err));
+  }
+
   // For updates that are not balls, such as a new leaderboard.
-  function broadcast(matchId: string, message: object) {
+  function deliverBroadcast(matchId: string, message: object) {
     const data = JSON.stringify(message);
     for (const client of rooms.get(matchId) ?? []) {
       if (client.socket.readyState === WebSocket.OPEN) client.socket.send(data);
     }
   }
+
+  function broadcast(matchId: string, message: object) {
+    deliverBroadcast(matchId, message);
+    if (bus) void bus.publish({ kind: 'broadcast', matchId, payload: message }).catch((err) => console.error('redis publish', err));
+  }
+
+  const ready = bus ? bus.subscribe((event) => {
+      if (event.kind === 'ball') deliverBall(event.matchId, event.payload as Ball);
+      else deliverBroadcast(event.matchId, event.payload as object);
+    }) : Promise.resolve();
 
   // since is null for a new viewer who only wants live balls.
   async function join(socket: WebSocket, matchId: string, since: number | null) {
@@ -80,7 +102,7 @@ export function createHub(db: Db) {
     client.buffer = null;
   }
 
-  return { publish, broadcast, join };
+  return { publish, broadcast, join, ready };
 }
 
 export type Hub = ReturnType<typeof createHub>;

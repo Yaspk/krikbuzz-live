@@ -11,6 +11,7 @@ import { createRunner } from './modules/live/runner.js';
 import { createNotifier } from './modules/push/notifier.js';
 import { createSummariser } from './modules/summary/summariser.js';
 import { attachWebSocket, createHub } from './modules/live/hub.js';
+import { createRedisServices } from './modules/live/redis-bus.js';
 
 const config = loadConfig();
 const db = createPool(config.databaseUrl);
@@ -22,7 +23,11 @@ if (config.adminEmail && config.adminPassword) {
   await seedAdmin(db, config.adminEmail, config.adminPassword);
 }
 
-const hub = createHub(db);
+const redis = config.redisUrl ? await createRedisServices(config.redisUrl) : undefined;
+if (redis) console.log('Redis Pub/Sub and distributed rate limiting enabled');
+else console.warn('REDIS_URL is not set; using single-instance in-memory mode');
+const hub = createHub(db, redis);
+await hub.ready;
 // Commentary and summaries are written in the background, so they get more time than a user request.
 const backgroundLlm = createLlm(config.groqApiKey, config.groqModel, 15_000, 1500);
 const commentator = createCommentator(db, backgroundLlm, hub.broadcast);
@@ -48,6 +53,7 @@ const runner = createRunner(db, onBall, async (matchId) => {
 const server = createServer(createApp(db, config.jwtSecret, runner, {
   llm: createLlm(config.groqApiKey, config.groqModel),
   broadcast: hub.broadcast,
+  rateLimit: redis ? (scope, userId) => redis.rateLimit(scope, userId) : undefined,
 }));
 attachWebSocket(server, hub);
 

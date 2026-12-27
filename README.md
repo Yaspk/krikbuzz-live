@@ -66,3 +66,41 @@ One web service from this repo:
 - Environment: the variables above, plus `NODE_VERSION=22`
 
 The free plan sleeps when idle, so point an uptime monitor at `/api/health`.
+
+## Test logins
+
+| Role | Email | Password |
+|---|---|---|
+| Fan | `demo@krikbuzz.test` | `fan-demo-2026` |
+
+You can also sign up with any email. The admin password is not published in this repository.
+
+## Feature status
+
+| Feature | Status | Automated tests |
+|---|---|---|
+| M1 Sign up, log in, fan and admin roles | Done | yes |
+| M2 Ball-by-ball storage and scoreboard | Done | yes |
+| M3 Live feed with reconnect replay | Done | yes |
+| M4 Over predictions and leaderboard | Done | yes |
+| M5 Chat with rate limit and moderation | Done | yes |
+| M6 AI commentary and Ask the match | Done | yes |
+| M7 Mobile UI with loading, empty and error states | Done | no, checked by hand |
+| G1 Fan-out across instances with Redis | Built, the live site runs one instance without Redis | yes, needs `REDIS_TEST_URL` |
+| G2 AI innings summary with highlights | Done | yes |
+| Wicket push notifications | Built, depends on browser support | yes, delivery not tested automatically |
+| Offline scorecard (PWA) | Done | no |
+| Voice "Ask the match" | Built, needs browser speech recognition | no |
+
+## AI usage log
+
+**AI used to build the project**
+
+| Tool | Used for |
+|---|---|
+| ChatGPT | Planning prompts at the start |
+| Claude (Anthropic) | Step-by-step code, UI redesign, tests, debugging, review and these documents |
+
+**AI inside the product:** Groq `openai/gpt-oss-20b`, used for commentary templates, choosing
+highlights, choosing facts for Ask the match and chat moderation. See `ARCHITECTURE.md` for the limits
+placed on it. Automated tests use a fake model, so they do not call Groq.

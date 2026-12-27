@@ -79,3 +79,16 @@ At 100,000 fans, in the order I expect:
    moderation and Ask grow with users and would need a queue or a paid plan.
 
 These are estimates. The load test covers 50 clients only.
+
+## Trade-offs
+
+| Choice | Why | Cost |
+|---|---|---|
+| One service for API, WebSocket, web app and simulator | Simple to deploy and explain | They cannot scale separately |
+| Score calculated from balls, never stored | It cannot disagree with the ball history | Some requests read a whole match run |
+| Model picks facts instead of writing answers | It cannot invent numbers | Answers are less flexible |
+| Commentary from AI-written templates | Fast, cheap and safe | Lines repeat |
+| Redis pub/sub for fan-out | Very small amount of code | Messages are not stored, so a gap is possible |
+| Keep about 20,000 balls | Database and replay stay bounded | Older history is lost |
+| Login token in `localStorage` | Simple Bearer auth, as the API requires | A script injection could read it |
+| Chat moderation allows messages if the model fails | Chat keeps working | Only the word list protects it then |

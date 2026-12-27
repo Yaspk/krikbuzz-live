@@ -1,6 +1,7 @@
 import { newDb } from 'pg-mem';
 import { createApp } from '../src/app.js';
 import { runSqlFile } from '../src/db/pool.js';
+import { createRunner } from '../src/sim/runner.js';
 
 export const SECRET = 'test-secret-that-is-at-least-32-characters';
 
@@ -9,5 +10,6 @@ export async function testApp() {
   const { Pool } = newDb().adapters.createPg();
   const db = new Pool();
   await runSqlFile(db, 'schema.sql');
-  return { app: createApp(db, SECRET), db };
+  const runner = createRunner(db);
+  return { app: createApp(db, SECRET, runner), db, runner };
 }

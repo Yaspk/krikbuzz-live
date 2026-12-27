@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { seedAdmin } from './auth.js';
 import { loadConfig } from './config.js';
 import { createPool, runSqlFile } from './db/pool.js';
+import { createRunner } from './sim/runner.js';
 import { attachWebSocket } from './ws.js';
 
 const config = loadConfig();
@@ -15,7 +16,9 @@ if (config.adminEmail && config.adminPassword) {
   await seedAdmin(db, config.adminEmail, config.adminPassword);
 }
 
-const server = createServer(createApp(db, config.jwtSecret));
+const runner = createRunner(db);
+const server = createServer(createApp(db, config.jwtSecret, runner));
 attachWebSocket(server);
 
 server.listen(config.port, () => console.log(`listening on ${config.port}`));
+if (config.simulator) runner.start();

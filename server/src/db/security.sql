@@ -2,3 +2,5 @@
 -- Row level security with no policies blocks that route.
 -- Our server connects as the table owner, so it is not affected.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE balls ENABLE ROW LEVEL SECURITY;

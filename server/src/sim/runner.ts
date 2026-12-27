@@ -1,0 +1,54 @@
+import { ballsInLoop, deleteOldLoops, insertBall, latestPosition } from '../db/balls.js';
+import type { Db } from '../db/pool.js';
+import type { Ball } from '../domain/scorecard.js';
+import { nextDelivery } from './engine.js';
+
+const INTERVAL_MS = 2500;
+
+export function createRunner(db: Db, matchId = 'demo') {
+  // Kept in memory so we do not re-read the whole match every 2.5 seconds.
+  let state: { seq: number; loopNo: number; balls: Ball[] } | null = null;
+  let queue: Promise<unknown> = Promise.resolve();
+
+  async function bowl(): Promise<Ball> {
+    if (!state) {
+      // First ball after a start or an error: rebuild from the database.
+      const { seq, loopNo } = await latestPosition(db, matchId);
+      state = { seq, loopNo, balls: await ballsInLoop(db, matchId, loopNo) };
+    }
+    const { delivery, newLoop } = nextDelivery(state.balls);
+    const loopNo = newLoop ? state.loopNo + 1 : state.loopNo;
+    const ball: Ball = { ...delivery, seq: state.seq + 1, commentary: null };
+
+    try {
+      await insertBall(db, matchId, loopNo, ball);
+    } catch (err) {
+      state = null; // our copy may be out of date
+      throw err;
+    }
+
+    state = { seq: ball.seq, loopNo, balls: newLoop ? [ball] : [...state.balls, ball] };
+    if (newLoop) await deleteOldLoops(db, matchId, loopNo);
+    return ball;
+  }
+
+  // Runs one ball at a time, even if the timer and an admin ask together.
+  function step(): Promise<Ball> {
+    const result = queue.then(bowl);
+    queue = result.catch(() => {});
+    return result;
+  }
+
+  function start() {
+    const tick = async () => {
+      const startedAt = Date.now();
+      await step().catch((err) => console.error('simulator', err.message));
+      setTimeout(tick, Math.max(0, INTERVAL_MS - (Date.now() - startedAt)));
+    };
+    void tick();
+  }
+
+  return { step, start };
+}
+
+export type Runner = ReturnType<typeof createRunner>;

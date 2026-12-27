@@ -2,6 +2,8 @@ import express, { type ErrorRequestHandler } from 'express';
 import path from 'node:path';
 import type { Db } from './db/pool.js';
 import { authRoutes } from './routes/auth.js';
+import { matchRoutes } from './routes/matches.js';
+import type { Runner } from './sim/runner.js';
 
 const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
   const status = err.status ?? 500;
@@ -9,7 +11,7 @@ const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(status).json({ error: status >= 500 ? 'Something went wrong' : 'Bad request' });
 };
 
-export function createApp(db: Db, jwtSecret: string) {
+export function createApp(db: Db, jwtSecret: string, runner: Runner) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
 
@@ -18,6 +20,7 @@ export function createApp(db: Db, jwtSecret: string) {
   });
 
   app.use('/api/auth', authRoutes(db, jwtSecret));
+  app.use('/api/matches', matchRoutes(db, jwtSecret, runner));
 
   // Unknown API routes get a JSON 404, not the web page.
   app.use('/api', (_req, res) => {
